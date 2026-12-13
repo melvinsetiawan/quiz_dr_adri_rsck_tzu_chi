@@ -3,13 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KuisSeru! v3.0 - Kuis Multiplayer Real-Time</title>
+    <title>KuisSeru! v4.0 - LateJoin + AutoSave</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
     <!-- MQTT.js CDN -->
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <!-- QRCode.js CDN -->
@@ -101,8 +103,8 @@
                 <span class="font-black text-lg sm:text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-purple-200">
                     KuisSeru!
                 </span>
-                <span class="px-2 py-0.5 rounded-md bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-[11px] font-extrabold tracking-wide">
-                    v3.0 WSS-Sync
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-[11px] font-extrabold tracking-wide">
+                    v4.0 LateJoin + AutoSave
                 </span>
             </div>
         </div>
@@ -110,7 +112,7 @@
         <div class="flex flex-wrap items-center gap-2">
             <!-- Toggle Server Deterministik (EMQX vs HiveMQ) -->
             <button id="broker-toggle-btn" onclick="switchBrokerServer()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-extrabold text-purple-100 transition flex items-center gap-1.5 cursor-pointer" title="Klik untuk ganti server broker (Host & Peserta harus di server yang sama)">
-                <span>🌐</span>
+                <i data-lucide="globe" class="w-3.5 h-3.5 text-indigo-300"></i>
                 <span id="broker-label">Server 1: EMQX</span>
                 <span class="text-[10px] opacity-75">⇄</span>
             </button>
@@ -131,14 +133,15 @@
         <!-- ========================================================== -->
         <section id="view-landing" class="w-full max-w-4xl mx-auto animate-pop">
             <div class="text-center mb-7">
-                <span class="inline-block px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs sm:text-sm font-bold mb-3">
-                    🤝 2-Way Confirmed Handshake • Siap 30+ Peserta HP • Real-Time WSS
+                <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs sm:text-sm font-bold mb-3">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    <span>Late Join Aktif • Auto-Reconnect & Save Skor • 30+ Peserta HP</span>
                 </span>
                 <h1 class="text-3xl sm:text-5xl font-black tracking-tight mb-3">
                     Kuis Interaktif Ramai-Ramai <span class="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-amber-300 to-emerald-400">Dari HP Peserta!</span>
                 </h1>
                 <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto">
-                    Buka layar Host di laptop/proyektor, lalu biarkan peserta scan QR Code dan menjawab soal langsung dari HP masing-masing.
+                    Buka layar Host di laptop/proyektor, biarkan peserta scan QR Code kapan saja (termasuk di tengah kuis), dan skor otomatis tersimpan walau sinyal terputus.
                 </p>
             </div>
 
@@ -147,13 +150,13 @@
                 <div class="flex items-center gap-3">
                     <span class="text-3xl" id="resume-avatar">🦊</span>
                     <div>
-                        <p class="font-extrabold text-sm sm:text-base">Sesi Peserta Sebelumnya Tersimpan</p>
-                        <p class="text-xs text-indigo-200">Masuk kembali sebagai <strong id="resume-name">-</strong> di Room <strong id="resume-room">-</strong>?</p>
+                        <p class="font-extrabold text-sm sm:text-base">Sesi & Skor Peserta Tersimpan</p>
+                        <p class="text-xs text-indigo-200">Lanjutkan sebagai <strong id="resume-name">-</strong> di Room <strong id="resume-room">-</strong> (Skor terakhir: <strong id="resume-score" class="text-amber-300">0</strong> pts)?</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 w-full sm:w-auto">
                     <button onclick="clearSavedPlayerSession(true)" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">Hapus</button>
-                    <button onclick="resumeSavedPlayerSession()" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black shadow cursor-pointer">Lanjutkan Sesi ⚡</button>
+                    <button onclick="resumeSavedPlayerSession()" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-black shadow cursor-pointer">Pulihkan Sesi ⚡</button>
                 </div>
             </div>
 
@@ -210,22 +213,22 @@
                         <ul class="space-y-3 text-sm text-slate-200 mb-6">
                             <li class="flex items-center gap-2.5">
                                 <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs">✓</span>
-                                Konfirmasi masuk 2 arah (anti peserta hantu)
+                                <span><strong>Late Join:</strong> Peserta telat tetap bisa masuk di tengah kuis</span>
                             </li>
                             <li class="flex items-center gap-2.5">
                                 <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs">✓</span>
-                                Editor soal, urutkan soal, import cepat & export JSON
+                                <span><strong>Auto-Save Skor:</strong> Terputus/refresh lanjut tanpa skor hilang</span>
                             </li>
                             <li class="flex items-center gap-2.5">
                                 <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs">✓</span>
-                                Dilengkapi tombol Tambah Bot Tes untuk simulasi
+                                <span>Editor soal lengkap, Import Cepat, Export JSON & Bot Tes</span>
                             </li>
                         </ul>
                     </div>
 
                     <button onclick="openHostEditor()"
                         class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-pink-500 via-rose-500 to-amber-500 hover:brightness-110 text-white font-extrabold text-lg shadow-lg shadow-pink-500/25 active:scale-[0.99] transition cursor-pointer">
-                        Buat Kuis (Host) ✨
+                        Buat Room (Host) ✨
                     </button>
                 </div>
             </div>
@@ -297,11 +300,15 @@
                 <!-- Kolom Kanan: Daftar Peserta & Tombol Mulai -->
                 <div class="lg:col-span-7 bg-white/10 backdrop-blur-md rounded-3xl p-6 sm:p-8 border border-white/15 flex flex-col justify-between min-h-[450px]">
                     <div>
-                        <div class="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-white/15">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-4 border-b border-white/15">
                             <div>
                                 <span class="px-4 py-2 rounded-2xl bg-indigo-500/30 border border-indigo-400/40 font-extrabold text-base sm:text-lg inline-block">
-                                    👥 Peserta Terhubung: <span id="lobby-player-count" class="text-emerald-300">0</span>
+                                    👥 Peserta Terdaftar: <span id="lobby-player-count" class="text-emerald-300">0</span>
                                 </span>
+                                <p class="text-[11px] text-purple-200 mt-1.5 flex items-center gap-3">
+                                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Online</span>
+                                    <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span> Terputus Sementara (Skor Aman)</span>
+                                </p>
                             </div>
                             <div class="flex items-center gap-2">
                                 <button onclick="backToEditorFromLobby()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold transition cursor-pointer">
@@ -318,7 +325,7 @@
                         <div id="lobby-empty-state" class="text-center py-12 text-purple-200/75">
                             <p class="text-4xl mb-2">⏳</p>
                             <p class="font-bold">Menunggu peserta masuk...</p>
-                            <p class="text-xs mt-1 max-w-md mx-auto">Peserta yang masuk dari HP akan otomatis terkonfirmasi dan muncul di sini. Kamu juga bisa klik <strong>"Tambah Bot Tes"</strong> untuk simulasi.</p>
+                            <p class="text-xs mt-1 max-w-md mx-auto">Peserta yang masuk dari HP akan otomatis muncul di sini. Peserta yang terlambat pun tetap bisa masuk saat kuis sudah berjalan!</p>
                         </div>
                     </div>
                 </div>
@@ -353,14 +360,14 @@
                 </div>
 
                 <div id="player-pending-box" class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 mb-5 text-left">
-                    <p class="text-xs font-extrabold text-amber-900 mb-1">📡 Menunggu Konfirmasi dari Laptop Host...</p>
+                    <p class="text-xs font-extrabold text-amber-900 mb-1">📡 Menghubungkan ke Laptop Host...</p>
                     <p class="text-xs text-amber-800 leading-relaxed">
                         Pastikan Kode Room <strong><span id="pending-room-code">-----</span></strong> sudah terbuka di layar Host dan keduanya memakai server yang sama (<strong id="pending-server-name">Server 1: EMQX</strong>).
                     </p>
                 </div>
 
-                <button onclick="resetAndChangeRoom()" class="w-full py-3 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs sm:text-sm transition cursor-pointer">
-                    🔄 Ganti Room / Reset Sesi
+                <button onclick="confirmPlayerExit()" class="w-full py-3 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs sm:text-sm transition cursor-pointer">
+                    🔄 Reset Sesi / Keluar Room
                 </button>
             </div>
         </section>
@@ -385,12 +392,15 @@
         <!-- ========================================================== -->
         <section id="view-host-question" class="hidden w-full max-w-6xl mx-auto animate-pop">
             <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
-                <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
                     <span id="host-q-badge" class="px-4 py-2 rounded-2xl bg-white/15 font-extrabold text-sm sm:text-base">
                         Soal 1 / 5
                     </span>
                     <span id="host-answered-counter" class="px-4 py-2 rounded-2xl bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 font-extrabold text-sm sm:text-base">
                         0 / 0 Peserta Menjawab
+                    </span>
+                    <span id="host-live-room-pill" class="px-3.5 py-2 rounded-2xl bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 font-extrabold text-xs sm:text-sm" title="Peserta terlambat tetap bisa masuk memakai kode ini">
+                        Room: <strong id="host-question-room-code" class="text-white tracking-widest">-----</strong> (Late Join Aktif)
                     </span>
                 </div>
                 <div class="flex items-center gap-3">
@@ -426,7 +436,10 @@
         <section id="view-player-question" class="hidden w-full max-w-lg mx-auto animate-pop">
             <div class="flex items-center justify-between bg-white/10 backdrop-blur-md px-3.5 py-2 rounded-2xl mb-3 border border-white/10 text-xs font-bold">
                 <span class="truncate max-w-[160px]" id="player-hud-name">🦊 Peserta</span>
-                <span class="text-amber-300 font-extrabold" id="player-hud-score">0 pts</span>
+                <div class="flex items-center gap-2">
+                    <span id="player-hud-streak" class="hidden px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 font-extrabold">🔥 2x</span>
+                    <span class="text-amber-300 font-extrabold" id="player-hud-score">0 pts</span>
+                </div>
             </div>
 
             <div class="flex items-center justify-between mb-3 px-1">
@@ -448,8 +461,8 @@
                 <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto mb-3 animate-bounce">
                     ✅
                 </div>
-                <h3 class="text-2xl font-black mb-1">Jawaban Terkirim!</h3>
-                <p class="text-slate-500 text-sm font-semibold">Menunggu hasil...</p>
+                <h3 class="text-2xl font-black mb-1">Jawaban Tersimpan!</h3>
+                <p class="text-slate-500 text-sm font-semibold">Aman tersimpan walau sinyal terputus. Menunggu hasil...</p>
                 <div class="mt-4 inline-block px-4 py-1.5 rounded-full bg-slate-100 text-slate-700 font-bold text-xs">
                     Pilihanmu: <span id="player-locked-choice" class="text-indigo-700 font-black">-</span>
                 </div>
@@ -457,12 +470,15 @@
         </section>
 
         <!-- ========================================================== -->
-        <!-- 6A. FASE HASIL SOAL & TOP 5 LEADERBOARD - LAYAR HOST -->
+        <!-- 6A. FASE REVEAL & LEADERBOARD - LAYAR HOST -->
         <!-- ========================================================== -->
         <section id="view-host-result" class="hidden w-full max-w-6xl mx-auto animate-pop">
             <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
                 <div>
-                    <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-xs uppercase tracking-wider">Hasil Pertanyaan & Klasemen</span>
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                        <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-xs uppercase tracking-wider">Pembahasan & Klasemen</span>
+                        <span class="px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-200 font-bold text-xs">Room: <strong id="reveal-room-code">-----</strong></span>
+                    </div>
                     <h2 id="reveal-question-title" class="text-xl sm:text-2xl font-black mt-1">Pertanyaan...</h2>
                 </div>
                 <button onclick="nextQuestionOrPodium()" id="btn-next-question" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-slate-950 font-black text-base sm:text-lg shadow-xl transition cursor-pointer">
@@ -601,8 +617,8 @@
                 </div>
 
                 <p class="text-xs text-slate-500 font-semibold mb-4">Tetap di halaman ini jika Host menekan "Main Lagi (Reset Skor)".</p>
-                <button onclick="resetAndChangeRoom()" class="w-full py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition cursor-pointer">
-                    Keluar / Ganti Room
+                <button onclick="confirmPlayerExit()" class="w-full py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition cursor-pointer">
+                    Reset Sesi / Keluar Room
                 </button>
             </div>
         </section>
@@ -655,18 +671,20 @@
 
     <script>
         // ==========================================================
-        // 1. KONFIGURASI BROKER DETERMINISTIK & STORAGE
+        // 1. KONFIGURASI BROKER DETERMINISTIK & STORAGE (v4.0)
         // ==========================================================
         const BROKERS = [
             { id: 'emqx', label: 'Server 1: EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
             { id: 'hivemq', label: 'Server 2: HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' }
         ];
 
-        const TOPIC_ROOT = 'kuisseru_v3';
-        const QUESTIONS_STORAGE_KEY = 'kuisseru_v3_questions';
-        const PLAYER_STORAGE_KEY = 'kuisseru_v3_player';
-        const BROKER_STORAGE_KEY = 'kuisseru_v3_broker_idx';
+        const TOPIC_ROOT = 'kuisseru/v4';
+        const QUESTIONS_STORAGE_KEY = 'kuisseru_v4_questions';
+        const LAST_ACTIVE_ROOM_KEY = 'kuisseru_v4_last_room';
+        const PLAYER_SESSION_PREFIX = 'kuisseru_v4_session_';
+        const BROKER_STORAGE_KEY = 'kuisseru_v4_broker_idx';
 
+        const PLAYER_ONLINE_TTL_MS = 18000; // 18 detik tanpa sinyal = indikator abu/kuning (skor tetap aman)
         const AVATARS = ['🦊', '🐼', '🐯', '🦁', '🐸', '🐵', '🦄', '🐙', '🦖', '🚀', '⚡', '🔥'];
         const BOT_NAMES = ['Budi_Bot', 'Siti_Bot', 'Andi_Bot', 'Rina_Bot', 'Doni_Bot', 'Maya_Bot', 'Eko_Bot', 'Tari_Bot'];
         const OPTION_LABELS = ['A', 'B', 'C', 'D'];
@@ -706,7 +724,7 @@
         ];
 
         // ==========================================================
-        // 2. STATE GLOBAL APLIKASI
+        // 2. STATE GLOBAL APLIKASI (v4.0 AUTHORITATIVE)
         // ==========================================================
         let appState = {
             role: null, // 'host' | 'player'
@@ -715,19 +733,19 @@
             activeBrokerIndex: 0,
 
             // Host State
-            players: new Map(), // playerId -> { playerId, name, avatar, score, streak, isBot, lastSeen, lastAnsweredQ, lastChoice, lastPointsEarned }
-            gamePhase: 'LOBBY', // 'LOBBY' | 'COUNTDOWN' | 'QUESTION' | 'RESULT' | 'PODIUM'
+            players: new Map(), // playerId -> { playerId, name, avatar, score, streak, isBot, isLateJoin, lastSeen, answeredQuestions, lastAnsweredQ, lastChoice, lastPointsEarned }
+            gamePhase: 'LOBBY', // 'LOBBY' | 'COUNTDOWN' | 'QUESTION' | 'REVEAL' | 'PODIUM'
             currentQuestionIndex: 0,
-            phaseStartTime: 0,
+            questionStartTime: 0,
             timeLeft: 0,
             hasAutoRevealed: false,
             hostHeartbeatTimer: null,
             botTimers: [],
 
             // Player State
-            playerProfile: null, // { playerId, name, avatar, roomCode }
+            playerProfile: null, // { playerId, name, avatar, roomCode, score, streak, answeredQuestions }
             isJoinConfirmed: false,
-            latestHostState: null,
+            latestRoomState: null,
             joinRetryTimer: null,
             playerPingTimer: null,
             lastRenderedPhaseKey: null,
@@ -743,6 +761,42 @@
         // ==========================================================
         // 3. UTILITAS UMUM, STORAGE & DIAGNOSTIK
         // ==========================================================
+        function getPlayerSessionKey(roomCode) {
+            return `${PLAYER_SESSION_PREFIX}${String(roomCode || '').toUpperCase()}`;
+        }
+
+        function savePlayerSessionToLocal(profile) {
+            if (!profile || !profile.roomCode) return;
+            try {
+                const payload = {
+                    playerId: profile.playerId,
+                    name: profile.name,
+                    avatar: profile.avatar,
+                    roomCode: profile.roomCode,
+                    score: profile.score || 0,
+                    streak: profile.streak || 0,
+                    answeredQuestions: profile.answeredQuestions || {},
+                    updatedAt: Date.now()
+                };
+                localStorage.setItem(getPlayerSessionKey(profile.roomCode), JSON.stringify(payload));
+                localStorage.setItem(LAST_ACTIVE_ROOM_KEY, profile.roomCode);
+            } catch (e) {}
+        }
+
+        function loadPlayerSessionFromLocal(roomCode) {
+            if (!roomCode) return null;
+            try {
+                const raw = localStorage.getItem(getPlayerSessionKey(roomCode));
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.playerId && parsed.roomCode === roomCode && parsed.name) {
+                    parsed.answeredQuestions = parsed.answeredQuestions || {};
+                    return parsed;
+                }
+            } catch (e) {}
+            return null;
+        }
+
         function loadSavedSettings() {
             try {
                 const savedBroker = localStorage.getItem(BROKER_STORAGE_KEY);
@@ -778,7 +832,6 @@
             if (pendingSrv) pendingSrv.textContent = broker.label;
         }
 
-        // Toggle server deterministik (tidak berpindah otomatis diam-diam)
         function switchBrokerServer() {
             appState.activeBrokerIndex = (appState.activeBrokerIndex + 1) % BROKERS.length;
             try {
@@ -788,7 +841,6 @@
             const broker = BROKERS[appState.activeBrokerIndex];
             showToast(`Beralih ke ${broker.label}`, "info");
 
-            // Jika sedang dalam sesi Host atau Player, sambungkan ulang ke broker yang dipilih
             if (appState.role === 'host' && appState.roomCode) {
                 reconnectHostToActiveBroker();
             } else if (appState.role === 'player' && appState.playerProfile) {
@@ -797,7 +849,6 @@
         }
 
         function generateRoomCode() {
-            // Hindari karakter ambigu: 0, O, 1, I
             const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
             let code = '';
             for (let i = 0; i < 5; i++) {
@@ -837,7 +888,7 @@
                 toast.style.opacity = '0';
                 toast.style.transition = 'opacity 0.3s';
                 setTimeout(() => toast.remove(), 300);
-            }, 3200);
+            }, 3400);
         }
 
         function updateServerStatus(status) {
@@ -891,11 +942,14 @@
         }
 
         // ==========================================================
-        // 4. INISIALISASI HALAMAN AWAL & DETEKSI PARAMETER URL
+        // 4. INISIALISASI HALAMAN AWAL & AUTO-RESTORE SESI PESERTA
         // ==========================================================
         let selectedAvatar = AVATARS[0];
 
         function initApp() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
             loadSavedSettings();
             updateBrokerUI();
 
@@ -915,22 +969,31 @@
 
             if (cleanUrlRoom) {
                 document.getElementById('input-room-code').value = cleanUrlRoom;
+                const savedForUrlRoom = loadPlayerSessionFromLocal(cleanUrlRoom);
+                if (savedForUrlRoom) {
+                    appState.playerProfile = savedForUrlRoom;
+                    startPlayerMqttSession(savedForUrlRoom);
+                    return;
+                }
             }
 
-            // Cek sesi peserta tersimpan di localStorage (pemulihan otomatis saat refresh/lock screen)
+            // Cek apakah ada room terakhir yang tersimpan di localStorage (otomatis pulihkan saat refresh/tab ditutup)
             try {
-                const savedRaw = localStorage.getItem(PLAYER_STORAGE_KEY);
-                if (savedRaw) {
-                    const saved = JSON.parse(savedRaw);
-                    if (saved && saved.playerId && saved.roomCode && saved.name) {
-                        if (cleanUrlRoom && cleanUrlRoom === saved.roomCode) {
+                const lastRoom = localStorage.getItem(LAST_ACTIVE_ROOM_KEY);
+                if (lastRoom) {
+                    const saved = loadPlayerSessionFromLocal(lastRoom);
+                    if (saved) {
+                        // Jika tidak sedang membuka URL ?room= lain, langsung sambungkan ulang otomatis!
+                        if (!cleanUrlRoom) {
                             appState.playerProfile = saved;
+                            showToast(`Memulihkan sesi ${saved.name} (${saved.score} pts)...`, "info");
                             startPlayerMqttSession(saved);
                             return;
                         }
                         document.getElementById('resume-avatar').textContent = saved.avatar || '🦊';
                         document.getElementById('resume-name').textContent = saved.name;
                         document.getElementById('resume-room').textContent = saved.roomCode;
+                        document.getElementById('resume-score').textContent = (saved.score || 0).toLocaleString('id-ID');
                         document.getElementById('resume-session-banner').classList.remove('hidden');
                     }
                 }
@@ -950,14 +1013,20 @@
         }
 
         function clearSavedPlayerSession(notify = false) {
-            localStorage.removeItem(PLAYER_STORAGE_KEY);
+            try {
+                const lastRoom = localStorage.getItem(LAST_ACTIVE_ROOM_KEY);
+                if (lastRoom) localStorage.removeItem(getPlayerSessionKey(lastRoom));
+                if (appState.roomCode) localStorage.removeItem(getPlayerSessionKey(appState.roomCode));
+                localStorage.removeItem(LAST_ACTIVE_ROOM_KEY);
+            } catch (e) {}
             document.getElementById('resume-session-banner').classList.add('hidden');
             if (notify) showToast("Sesi tersimpan dihapus.", "info");
         }
 
         function resumeSavedPlayerSession() {
             try {
-                const saved = JSON.parse(localStorage.getItem(PLAYER_STORAGE_KEY));
+                const lastRoom = localStorage.getItem(LAST_ACTIVE_ROOM_KEY);
+                const saved = loadPlayerSessionFromLocal(lastRoom);
                 if (!saved) return;
                 appState.playerProfile = saved;
                 startPlayerMqttSession(saved);
@@ -967,20 +1036,20 @@
         }
 
         // ==========================================================
-        // 5. KONEKSI MQTT DETERMINISTIK (WSS)
+        // 5. KONEKSI MQTT DETERMINISTIK (WSS) & AUTO-RECONNECT
         // ==========================================================
         function connectDeterministicBroker(onConnectCallback, onMessageCallback) {
             cleanupMqttClient();
             const broker = BROKERS[appState.activeBrokerIndex] || BROKERS[0];
             updateServerStatus('connecting');
 
-            const clientId = `ks3_${appState.role}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+            const clientId = `ks4_${appState.role}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
             const client = mqtt.connect(broker.url, {
                 clientId,
                 clean: true,
                 connectTimeout: 6000,
                 reconnectPeriod: 2000,
-                keepalive: 25
+                keepalive: 20
             });
 
             appState.mqttClient = client;
@@ -1238,16 +1307,16 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'soal-kuisseru-v3.json';
+            a.download = 'soal-kuisseru-v4.json';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showToast("File soal-kuisseru-v3.json berhasil diunduh!", "success");
+            showToast("File soal-kuisseru-v4.json berhasil diunduh!", "success");
         }
 
         // ==========================================================
-        // 7. HOST MQTT: 2-WAY HANDSHAKE, RETAINED STATE & HEARTBEAT
+        // 7. HOST MQTT: LATE JOIN DI SEMUA FASE & AUTHORITATIVE STATE
         // ==========================================================
         function createHostRoom() {
             for (let i = 0; i < appState.questions.length; i++) {
@@ -1304,15 +1373,17 @@
 
                     setupHostLobbyUI(roomCode);
                     switchView('view-host-lobby');
-                    publishHostState();
+                    publishRoomState();
 
-                    // Re-broadcast host_state setiap 2.5 detik di lobby (dan on state change)
+                    // Re-broadcast ROOM_STATE setiap 2.5 detik di semua fase agar peserta reconnect/late-join langsung sinkron
                     clearInterval(appState.hostHeartbeatTimer);
                     appState.hostHeartbeatTimer = setInterval(() => {
                         if (appState.role === 'host') {
-                            publishHostState();
+                            publishRoomState();
                             if (appState.gamePhase === 'LOBBY') {
                                 renderHostLobbyPlayers();
+                            } else if (appState.gamePhase === 'REVEAL') {
+                                renderHostTop5Leaderboard();
                             }
                         }
                     }, 2500);
@@ -1358,7 +1429,6 @@
             showToast("Link peserta berhasil disalin!", "success");
         }
 
-        // Tambah Bot Tes untuk simulasi di Host kapan saja
         function addSimulatedBotPlayer() {
             const botNum = appState.players.size + 1;
             const botName = BOT_NAMES[(botNum - 1) % BOT_NAMES.length] + (botNum > BOT_NAMES.length ? `_${botNum}` : '');
@@ -1372,49 +1442,117 @@
                 score: 0,
                 streak: 0,
                 isBot: true,
+                isLateJoin: appState.gamePhase !== 'LOBBY',
                 lastSeen: Date.now(),
+                answeredQuestions: {},
                 lastAnsweredQ: -1,
                 lastChoice: -1,
                 lastPointsEarned: 0
             });
 
             renderHostLobbyPlayers();
-            publishHostState();
+            publishRoomState();
             showToast(`🤖 ${botName} bergabung ke lobby!`, "info");
         }
 
-        // Handler pesan masuk dari HP peserta (JOIN_REQ, ANSWER_SUBMIT, PING)
+        function isPlayerOnline(player) {
+            if (!player) return false;
+            if (player.isBot) return true;
+            return (Date.now() - (player.lastSeen || 0)) <= PLAYER_ONLINE_TTL_MS;
+        }
+
+        // Handler pesan masuk dari HP peserta di SEMUA FASE (Late Join + Auto-Restore + Name Fallback)
         function handleHostIncomingPlayerMsg(msg) {
             if (msg.type === 'JOIN_REQ') {
                 if (!msg.playerId || !msg.name) return;
-                const existing = appState.players.get(msg.playerId);
-                if (existing) {
-                    existing.name = String(msg.name).slice(0, 18);
-                    existing.avatar = msg.avatar || existing.avatar;
-                    existing.lastSeen = Date.now();
+
+                const cleanName = String(msg.name).trim().slice(0, 18);
+                const normalizedName = cleanName.toLowerCase();
+                let targetPlayer = appState.players.get(msg.playerId);
+
+                // Backup Pencocokan Nama (case-insensitive) jika peserta membuka browser baru / mode incognito
+                if (!targetPlayer) {
+                    for (const [existingId, p] of appState.players.entries()) {
+                        if (!p.isBot && p.name.trim().toLowerCase() === normalizedName) {
+                            targetPlayer = p;
+                            // Migrasikan ke playerId baru agar HP baru langsung terikat, tetap pertahankan skor & riwayat!
+                            appState.players.delete(existingId);
+                            targetPlayer.playerId = msg.playerId;
+                            appState.players.set(msg.playerId, targetPlayer);
+                            showToast(`🔄 ${cleanName} terhubung kembali (Skor ${targetPlayer.score} pts dipulihkan)`, "info");
+                            break;
+                        }
+                    }
+                }
+
+                if (targetPlayer) {
+                    // Peserta lama reconnect / refresh -> pertahankan skor, streak, dan riwayat jawaban!
+                    const wasOffline = !isPlayerOnline(targetPlayer);
+                    targetPlayer.name = cleanName;
+                    targetPlayer.avatar = msg.avatar || targetPlayer.avatar;
+                    targetPlayer.lastSeen = Date.now();
+
+                    // Jika Host baru saja me-reset room tapi HP peserta masih punya cadangan skor valid untuk sesi berjalan, sinkronkan riwayat
+                    if (msg.savedSession && typeof msg.savedSession === 'object') {
+                        const savedScore = Number(msg.savedSession.score) || 0;
+                        if (savedScore > targetPlayer.score && appState.gamePhase !== 'LOBBY') {
+                            targetPlayer.score = savedScore;
+                            targetPlayer.streak = Number(msg.savedSession.streak) || targetPlayer.streak;
+                        }
+                        if (msg.savedSession.answeredQuestions && typeof msg.savedSession.answeredQuestions === 'object') {
+                            targetPlayer.answeredQuestions = {
+                                ...msg.savedSession.answeredQuestions,
+                                ...(targetPlayer.answeredQuestions || {})
+                            };
+                        }
+                    }
+
+                    if (wasOffline) {
+                        showToast(`🟢 ${cleanName} kembali online!`, "info");
+                    }
                 } else {
+                    // Peserta baru (baik di LOBBY maupun LATE JOIN di tengah permainan)
+                    const isLate = appState.gamePhase !== 'LOBBY';
+                    const savedSession = (msg.savedSession && typeof msg.savedSession === 'object') ? msg.savedSession : null;
+                    const restoredScore = (isLate && savedSession) ? (Number(savedSession.score) || 0) : 0;
+                    const restoredStreak = (isLate && savedSession) ? (Number(savedSession.streak) || 0) : 0;
+                    const restoredHistory = (isLate && savedSession && savedSession.answeredQuestions) ? savedSession.answeredQuestions : {};
+
+                    const qIdx = appState.currentQuestionIndex;
+                    const prevAns = restoredHistory[qIdx];
+
                     appState.players.set(msg.playerId, {
                         playerId: msg.playerId,
-                        name: String(msg.name).slice(0, 18),
+                        name: cleanName,
                         avatar: msg.avatar || '🦊',
-                        score: 0,
-                        streak: 0,
+                        score: restoredScore,
+                        streak: restoredStreak,
                         isBot: false,
+                        isLateJoin: isLate,
                         lastSeen: Date.now(),
-                        lastAnsweredQ: -1,
-                        lastChoice: -1,
-                        lastPointsEarned: 0
+                        answeredQuestions: restoredHistory,
+                        lastAnsweredQ: prevAns ? qIdx : -1,
+                        lastChoice: prevAns ? prevAns.choice : -1,
+                        lastPointsEarned: prevAns ? (prevAns.points || 0) : 0
                     });
-                    showToast(`🎉 ${String(msg.name).slice(0, 18)} masuk lobby!`, "success");
+
+                    if (isLate) {
+                        showToast(`⚡ + ${cleanName} bergabung (Late Join)`, "success");
+                    } else {
+                        showToast(`🎉 ${cleanName} masuk lobby!`, "success");
+                    }
                 }
 
                 if (appState.gamePhase === 'LOBBY') {
                     renderHostLobbyPlayers();
                 } else if (appState.gamePhase === 'QUESTION') {
                     updateHostAnsweredCounter();
+                } else if (appState.gamePhase === 'REVEAL') {
+                    renderHostTop5Leaderboard();
                 }
-                // Segera publish host_state agar HP peserta langsung menerima konfirmasi!
-                publishHostState();
+
+                // Segera pancarkan ROOM_STATE terbaru agar HP peserta langsung menerima state terkini
+                publishRoomState();
             } else if (msg.type === 'ANSWER_SUBMIT') {
                 processPlayerAnswerOnHost(msg.playerId, msg.questionIndex, msg.answerIndex);
             } else if (msg.type === 'PING') {
@@ -1428,21 +1566,30 @@
             if (questionIndex !== appState.currentQuestionIndex) return;
 
             const player = appState.players.get(playerId);
-            if (!player || player.lastAnsweredQ === questionIndex) return;
+            if (!player) return;
+
+            player.answeredQuestions = player.answeredQuestions || {};
+            // Cegah pengiriman jawaban ganda untuk soal yang sama
+            if (player.lastAnsweredQ === questionIndex || player.answeredQuestions[questionIndex] !== undefined) {
+                publishRoomState();
+                return;
+            }
 
             const currentQ = appState.questions[questionIndex];
             const duration = currentQ.duration || 15;
-            const elapsed = Math.max(0, Math.min(duration, (Date.now() - appState.phaseStartTime) / 1000));
+            const elapsed = Math.max(0, Math.min(duration, (Date.now() - appState.questionStartTime) / 1000));
             const choiceIndex = Number(answerIndex);
 
             const isCorrect = choiceIndex === currentQ.correctIndex;
             let pointsEarned = 0;
 
             if (isCorrect) {
-                // Skor 500 hingga 1000 poin berdasarkan kecepatan menjawab
-                pointsEarned = Math.round(1000 - (elapsed / duration) * 500);
-                pointsEarned = Math.max(500, Math.min(1000, pointsEarned));
+                // Skor kecepatan (500..1000) + bonus streak (+50 per beruntun)
+                const baseSpeedScore = Math.round(1000 - (elapsed / duration) * 500);
+                const clampedBase = Math.max(500, Math.min(1000, baseSpeedScore));
                 player.streak = (player.streak || 0) + 1;
+                const streakBonus = player.streak >= 2 ? Math.min(250, (player.streak - 1) * 50) : 0;
+                pointsEarned = clampedBase + streakBonus;
             } else {
                 player.streak = 0;
             }
@@ -1451,15 +1598,20 @@
             player.lastAnsweredQ = questionIndex;
             player.lastChoice = choiceIndex;
             player.lastPointsEarned = pointsEarned;
+            player.answeredQuestions[questionIndex] = {
+                choice: choiceIndex,
+                points: pointsEarned,
+                isCorrect
+            };
             player.lastSeen = Date.now();
 
             updateHostAnsweredCounter();
-            publishHostState();
+            publishRoomState();
 
-            // Auto-advance jika seluruh peserta aktif sudah menjawab
-            const totalPlayers = appState.players.size;
-            const answeredCount = Array.from(appState.players.values()).filter(p => p.lastAnsweredQ === questionIndex).length;
-            if (totalPlayers > 0 && answeredCount >= totalPlayers && !appState.hasAutoRevealed) {
+            // Auto-advance jika seluruh peserta yang sedang ONLINE sudah menjawab
+            const onlinePlayers = Array.from(appState.players.values()).filter(p => isPlayerOnline(p));
+            const answeredOnlineCount = onlinePlayers.filter(p => p.lastAnsweredQ === questionIndex).length;
+            if (onlinePlayers.length > 0 && answeredOnlineCount >= onlinePlayers.length && !appState.hasAutoRevealed) {
                 appState.hasAutoRevealed = true;
                 clearInterval(appState.questionTimerInterval);
                 setTimeout(() => forceRevealAnswer(), 500);
@@ -1469,7 +1621,7 @@
         function removePlayerByHost(playerId) {
             appState.players.delete(playerId);
             renderHostLobbyPlayers();
-            publishHostState();
+            publishRoomState();
             showToast("Peserta dihapus dari daftar.", "info");
         }
 
@@ -1477,14 +1629,13 @@
             return Array.from(appState.players.values()).sort((a, b) => b.score - a.score);
         }
 
-        function publishHostState() {
+        // Authoritative ROOM_STATE (retained) - Kunci jawaban HANYA dikirim saat REVEAL / PODIUM
+        function publishRoomState() {
             if (appState.role !== 'host' || !appState.mqttClient || !appState.roomCode) return;
 
             const sorted = getSortedPlayers();
             const qIdx = appState.currentQuestionIndex;
             const currentQ = appState.questions[qIdx] || appState.questions[0];
-
-            // Daftar urutan masuk peserta untuk nomor peserta di lobby (Peserta ke-X dari Y)
             const joinOrderIds = Array.from(appState.players.keys());
 
             const playersPayload = sorted.map((p, rankIdx) => ({
@@ -1494,14 +1645,16 @@
                 score: p.score,
                 streak: p.streak,
                 isBot: !!p.isBot,
+                isLateJoin: !!p.isLateJoin,
+                online: isPlayerOnline(p),
                 rank: rankIdx + 1,
                 joinNumber: joinOrderIds.indexOf(p.playerId) + 1,
+                answeredQuestions: p.answeredQuestions || {},
                 lastAnsweredQ: p.lastAnsweredQ,
                 lastChoice: p.lastChoice,
                 lastPointsEarned: p.lastPointsEarned
             }));
 
-            // Hitung statistik distribusi jawaban A/B/C/D saat fase RESULT
             const counts = [0, 0, 0, 0];
             appState.players.forEach(p => {
                 if (p.lastAnsweredQ === qIdx && p.lastChoice >= 0 && p.lastChoice <= 3) {
@@ -1509,29 +1662,31 @@
                 }
             });
 
+            const allowAnswerKey = (appState.gamePhase === 'REVEAL' || appState.gamePhase === 'PODIUM');
+
             const payload = {
+                version: '4.0',
                 phase: appState.gamePhase,
                 roomCode: appState.roomCode,
                 hostTs: Date.now(),
                 players: playersPayload,
                 questionIndex: qIdx,
                 totalQuestions: appState.questions.length,
-                phaseStartTime: appState.phaseStartTime,
+                questionStartTime: appState.questionStartTime,
+                duration: currentQ ? (currentQ.duration || 15) : 15,
                 timeLeft: appState.timeLeft,
                 questionData: currentQ ? {
                     text: currentQ.text,
                     options: currentQ.options,
-                    duration: currentQ.duration,
-                    correctIndex: (appState.gamePhase === 'RESULT' || appState.gamePhase === 'PODIUM')
-                        ? currentQ.correctIndex
-                        : null
+                    duration: currentQ.duration || 15,
+                    correctIndex: allowAnswerKey ? currentQ.correctIndex : null
                 } : null,
                 stats: { counts },
                 leaderboard: playersPayload.slice(0, 10)
             };
 
             appState.mqttClient.publish(
-                `${TOPIC_ROOT}/${appState.roomCode}/host_state`,
+                `${TOPIC_ROOT}/${appState.roomCode}/room_state`,
                 JSON.stringify(payload),
                 { qos: 1, retain: true }
             );
@@ -1541,7 +1696,6 @@
             const list = Array.from(appState.players.values());
             document.getElementById('lobby-player-count').textContent = list.length;
 
-            // Aktifkan tombol Mulai Kuis segera setelah players.length >= 1
             const startBtn = document.getElementById('btn-start-quiz');
             if (list.length >= 1) {
                 startBtn.disabled = false;
@@ -1561,26 +1715,32 @@
             }
 
             empty.classList.add('hidden');
-            grid.innerHTML = list.map(p => `
-                <div class="bg-white text-slate-900 rounded-2xl p-2.5 flex items-center justify-between gap-2 shadow-md animate-pop">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span class="text-xl shrink-0">${p.avatar}</span>
-                        <div class="min-w-0">
-                            <p class="font-extrabold text-xs sm:text-sm truncate">${escapeHtml(p.name)}</p>
-                            <p class="text-[10px] font-bold ${p.isBot ? 'text-indigo-600' : 'text-emerald-600'}">
-                                ${p.isBot ? '🤖 Bot Simulasi' : '● Terkonfirmasi'}
-                            </p>
+            grid.innerHTML = list.map(p => {
+                const online = isPlayerOnline(p);
+                return `
+                    <div class="bg-white text-slate-900 rounded-2xl p-2.5 flex items-center justify-between gap-2 shadow-md animate-pop ${online ? '' : 'opacity-75'}">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="relative shrink-0">
+                                <span class="text-xl">${p.avatar}</span>
+                                <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${online ? 'bg-emerald-500' : 'bg-amber-400'}" title="${online ? 'Online' : 'Terputus Sementara'}"></span>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="font-extrabold text-xs sm:text-sm truncate">${escapeHtml(p.name)}</p>
+                                <p class="text-[10px] font-bold ${p.isBot ? 'text-indigo-600' : (online ? 'text-emerald-600' : 'text-amber-600')}">
+                                    ${p.isBot ? '🤖 Bot Tes' : (online ? '● Online' : '◐ Terputus')}
+                                </p>
+                            </div>
                         </div>
+                        <button onclick="removePlayerByHost('${p.playerId}')" class="w-6 h-6 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-black text-xs flex items-center justify-center shrink-0 cursor-pointer" title="Hapus Peserta">
+                            ×
+                        </button>
                     </div>
-                    <button onclick="removePlayerByHost('${p.playerId}')" class="w-6 h-6 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-black text-xs flex items-center justify-center shrink-0 cursor-pointer" title="Hapus Peserta">
-                        ×
-                    </button>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         // ==========================================================
-        // 8. ALUR PERMAINAN HOST (COUNTDOWN -> QUESTION -> RESULT -> PODIUM)
+        // 8. ALUR PERMAINAN HOST (COUNTDOWN -> QUESTION -> REVEAL -> PODIUM)
         // ==========================================================
         function startQuizGame() {
             if (appState.players.size === 0) {
@@ -1598,7 +1758,7 @@
             appState.botTimers = [];
 
             appState.gamePhase = 'COUNTDOWN';
-            appState.phaseStartTime = Date.now();
+            appState.questionStartTime = Date.now();
             appState.timeLeft = 3;
             appState.hasAutoRevealed = false;
 
@@ -1611,7 +1771,7 @@
             let count = 3;
             const numEl = document.getElementById('countdown-number');
             numEl.textContent = count;
-            publishHostState();
+            publishRoomState();
 
             appState.countdownInterval = setInterval(() => {
                 count--;
@@ -1627,7 +1787,7 @@
 
         function startQuestionPhase() {
             appState.gamePhase = 'QUESTION';
-            appState.phaseStartTime = Date.now();
+            appState.questionStartTime = Date.now();
             appState.hasAutoRevealed = false;
 
             const qIdx = appState.currentQuestionIndex;
@@ -1638,6 +1798,7 @@
 
             switchView('view-host-question');
             document.getElementById('host-q-badge').textContent = `Soal ${qIdx + 1} / ${totalQ}`;
+            document.getElementById('host-question-room-code').textContent = appState.roomCode;
             document.getElementById('host-question-text').textContent = currentQ.text;
 
             const optsGrid = document.getElementById('host-options-grid');
@@ -1651,7 +1812,7 @@
             `).join('');
 
             updateHostAnsweredCounter();
-            publishHostState();
+            publishRoomState();
 
             // Simulasikan jawaban untuk Bot Tes jika ada
             appState.players.forEach(p => {
@@ -1666,7 +1827,7 @@
             });
 
             const tick = () => {
-                const elapsed = (Date.now() - appState.phaseStartTime) / 1000;
+                const elapsed = (Date.now() - appState.questionStartTime) / 1000;
                 const remaining = Math.max(0, duration - elapsed);
                 appState.timeLeft = Math.ceil(remaining);
                 const pct = Math.max(0, Math.min(100, (remaining / duration) * 100));
@@ -1697,8 +1858,7 @@
             appState.botTimers.forEach(t => clearTimeout(t));
             appState.botTimers = [];
 
-            appState.gamePhase = 'RESULT';
-            appState.phaseStartTime = Date.now();
+            appState.gamePhase = 'REVEAL';
             appState.timeLeft = 0;
 
             const qIdx = appState.currentQuestionIndex;
@@ -1711,12 +1871,12 @@
                 }
             });
 
+            document.getElementById('reveal-room-code').textContent = appState.roomCode;
             document.getElementById('reveal-question-title').textContent = currentQ.text;
 
             const isLast = qIdx + 1 >= appState.questions.length;
             document.getElementById('btn-next-question').textContent = isLast ? "Lihat Podium Juara 🏆" : "Soal Berikutnya ➔";
 
-            // Render Grafik Batang Distribusi A/B/C/D
             const counts = [0, 0, 0, 0];
             let totalVotes = 0;
             appState.players.forEach(p => {
@@ -1749,29 +1909,41 @@
                 `;
             }).join('');
 
-            // Render Top 5 Klasemen Sementara
+            renderHostTop5Leaderboard();
+            switchView('view-host-result');
+            publishRoomState();
+        }
+
+        function renderHostTop5Leaderboard() {
+            const qIdx = appState.currentQuestionIndex;
             const top5 = getSortedPlayers().slice(0, 5);
-            document.getElementById('top5-leaderboard-container').innerHTML = top5.map((p, idx) => `
-                <div class="flex items-center justify-between p-3 rounded-2xl shadow ${idx === 0 ? 'bg-gradient-to-r from-amber-300 to-yellow-200 text-slate-950' : 'bg-white text-slate-900'}">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="w-7 h-7 rounded-full ${idx === 0 ? 'bg-slate-950 text-amber-300' : 'bg-indigo-900 text-white'} font-black text-xs flex items-center justify-center shrink-0">
-                            ${idx + 1}
-                        </span>
-                        <span class="text-2xl shrink-0">${p.avatar}</span>
-                        <div class="min-w-0">
-                            <p class="font-extrabold text-sm truncate">${escapeHtml(p.name)}</p>
-                            ${p.streak >= 2 ? `<span class="block text-[10px] font-extrabold text-amber-700">🔥 ${p.streak}x Beruntun</span>` : ''}
+            document.getElementById('top5-leaderboard-container').innerHTML = top5.map((p, idx) => {
+                const online = isPlayerOnline(p);
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-2xl shadow ${idx === 0 ? 'bg-gradient-to-r from-amber-300 to-yellow-200 text-slate-950' : 'bg-white text-slate-900'}">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-7 h-7 rounded-full ${idx === 0 ? 'bg-slate-950 text-amber-300' : 'bg-indigo-900 text-white'} font-black text-xs flex items-center justify-center shrink-0">
+                                ${idx + 1}
+                            </span>
+                            <div class="relative shrink-0">
+                                <span class="text-2xl">${p.avatar}</span>
+                                <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${online ? 'bg-emerald-500' : 'bg-amber-400'}"></span>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <p class="font-extrabold text-sm truncate">${escapeHtml(p.name)}</p>
+                                    ${p.isLateJoin ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9px] font-black shrink-0">LATE</span>' : ''}
+                                </div>
+                                ${p.streak >= 2 ? `<span class="block text-[10px] font-extrabold text-amber-700">🔥 ${p.streak}x Beruntun</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <p class="font-black text-sm sm:text-base text-indigo-800">${p.score.toLocaleString('id-ID')}</p>
+                            ${p.lastAnsweredQ === qIdx && p.lastPointsEarned > 0 ? `<p class="text-[11px] font-extrabold text-emerald-700">+${p.lastPointsEarned}</p>` : ''}
                         </div>
                     </div>
-                    <div class="text-right shrink-0">
-                        <p class="font-black text-sm sm:text-base text-indigo-800">${p.score.toLocaleString('id-ID')}</p>
-                        ${p.lastAnsweredQ === qIdx && p.lastPointsEarned > 0 ? `<p class="text-[11px] font-extrabold text-emerald-700">+${p.lastPointsEarned}</p>` : ''}
-                    </div>
-                </div>
-            `).join('');
-
-            switchView('view-host-result');
-            publishHostState();
+                `;
+            }).join('');
         }
 
         function nextQuestionOrPodium() {
@@ -1786,7 +1958,6 @@
 
         function showPodiumPhase() {
             appState.gamePhase = 'PODIUM';
-            appState.phaseStartTime = Date.now();
             appState.timeLeft = 0;
 
             const sorted = getSortedPlayers();
@@ -1816,19 +1987,23 @@
                 document.getElementById('p3-score').textContent = `${p3.score.toLocaleString('id-ID')} pts`;
             }
 
-            document.getElementById('final-full-leaderboard').innerHTML = sorted.map((p, idx) => `
-                <div class="flex items-center justify-between p-3 rounded-xl ${idx < 3 ? 'bg-amber-50 border border-amber-200' : 'bg-slate-100'}">
-                    <div class="flex items-center gap-3">
-                        <span class="w-7 h-7 rounded-full bg-slate-900 text-white font-black text-xs flex items-center justify-center">${idx + 1}</span>
-                        <span class="text-xl">${p.avatar}</span>
-                        <span class="font-bold text-sm">${escapeHtml(p.name)}</span>
+            document.getElementById('final-full-leaderboard').innerHTML = sorted.map((p, idx) => {
+                const online = isPlayerOnline(p);
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-xl ${idx < 3 ? 'bg-amber-50 border border-amber-200' : 'bg-slate-100'}">
+                        <div class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-full bg-slate-900 text-white font-black text-xs flex items-center justify-center">${idx + 1}</span>
+                            <span class="text-xl">${p.avatar}</span>
+                            <span class="font-bold text-sm">${escapeHtml(p.name)}</span>
+                            <span class="w-2 h-2 rounded-full ${online ? 'bg-emerald-500' : 'bg-amber-400'}" title="${online ? 'Online' : 'Terputus Sementara'}"></span>
+                        </div>
+                        <span class="font-black text-indigo-700 text-sm">${p.score.toLocaleString('id-ID')} pts</span>
                     </div>
-                    <span class="font-black text-indigo-700 text-sm">${p.score.toLocaleString('id-ID')} pts</span>
-                </div>
-            `).join('');
+                `;
+            }).join('');
 
             switchView('view-host-podium');
-            publishHostState();
+            publishRoomState();
 
             setTimeout(() => { if (p3) document.getElementById('podium-3').classList.add('animate-pop'); }, 200);
             setTimeout(() => { if (p2) document.getElementById('podium-2').classList.add('animate-pop'); }, 600);
@@ -1844,13 +2019,15 @@
             appState.players.forEach(p => {
                 p.score = 0;
                 p.streak = 0;
+                p.isLateJoin = false;
+                p.answeredQuestions = {};
                 p.lastAnsweredQ = -1;
                 p.lastChoice = -1;
                 p.lastPointsEarned = 0;
             });
             renderHostLobbyPlayers();
             switchView('view-host-lobby');
-            publishHostState();
+            publishRoomState();
             showToast("Skor direset! Siap memulai ronde baru.", "success");
         }
 
@@ -1862,7 +2039,7 @@
         }
 
         // ==========================================================
-        // 9. PESERTA (HP) MQTT: 2-WAY CONFIRMED HANDSHAKE
+        // 9. PESERTA (HP) MQTT: LATE JOIN + AUTO-RESTORE + TIMER SYNC
         // ==========================================================
         function handleJoinRoom(event) {
             event.preventDefault();
@@ -1878,22 +2055,31 @@
                 return;
             }
 
+            // Cek apakah sudah ada sesi tersimpan untuk kode room ini
+            const existingSession = loadPlayerSessionFromLocal(code);
             let playerId = generateUUID();
-            try {
-                const saved = JSON.parse(localStorage.getItem(PLAYER_STORAGE_KEY));
-                if (saved && saved.roomCode === code && saved.playerId) {
-                    playerId = saved.playerId;
-                }
-            } catch (e) {}
+            let restoredScore = 0;
+            let restoredStreak = 0;
+            let restoredHistory = {};
+
+            if (existingSession && existingSession.name.trim().toLowerCase() === name.toLowerCase()) {
+                playerId = existingSession.playerId;
+                restoredScore = existingSession.score || 0;
+                restoredStreak = existingSession.streak || 0;
+                restoredHistory = existingSession.answeredQuestions || {};
+            }
 
             const profile = {
                 playerId,
                 name,
                 avatar: selectedAvatar,
-                roomCode: code
+                roomCode: code,
+                score: restoredScore,
+                streak: restoredStreak,
+                answeredQuestions: restoredHistory
             };
 
-            localStorage.setItem(PLAYER_STORAGE_KEY, JSON.stringify(profile));
+            savePlayerSessionToLocal(profile);
             appState.playerProfile = profile;
             startPlayerMqttSession(profile);
         }
@@ -1902,10 +2088,9 @@
             appState.role = 'player';
             appState.roomCode = profile.roomCode;
             appState.isJoinConfirmed = false;
-            appState.latestHostState = null;
+            appState.latestRoomState = null;
             appState.lastRenderedPhaseKey = null;
 
-            // Tampilkan layar waiting HP dengan status "Mengirim permintaan masuk ke Host..." (belum terkonfirmasi)
             document.getElementById('player-lobby-avatar').textContent = profile.avatar;
             document.getElementById('player-lobby-name').textContent = profile.name;
             document.getElementById('player-lobby-room').textContent = profile.roomCode;
@@ -1915,45 +2100,43 @@
             setPlayerConfirmationUI(false, 1, 1);
             switchView('view-player-lobby');
 
-            const hostStateTopic = `${TOPIC_ROOT}/${profile.roomCode}/host_state`;
+            const roomStateTopic = `${TOPIC_ROOT}/${profile.roomCode}/room_state`;
             const playerMsgTopic = `${TOPIC_ROOT}/${profile.roomCode}/player_msg`;
 
             connectDeterministicBroker(
                 (client) => {
-                    // Subscribe ke retained host_state
-                    client.subscribe(hostStateTopic, { qos: 1 });
+                    client.subscribe(roomStateTopic, { qos: 1 });
 
-                    // Kirim JOIN_REQ sekarang dan ulangi setiap 2 detik sampai playerId muncul di host_state.players!
-                    sendJoinRequest(client, playerMsgTopic, profile);
+                    sendJoinRequest(client, playerMsgTopic, appState.playerProfile);
                     clearInterval(appState.joinRetryTimer);
                     appState.joinRetryTimer = setInterval(() => {
                         if (appState.role === 'player' && !appState.isJoinConfirmed && appState.mqttClient && appState.mqttClient.connected) {
-                            sendJoinRequest(appState.mqttClient, playerMsgTopic, profile);
+                            sendJoinRequest(appState.mqttClient, playerMsgTopic, appState.playerProfile);
                         }
                     }, 2000);
 
-                    // Ping berkala setiap 8 detik setelah terkonfirmasi
+                    // Ping berkala setiap 7 detik agar indikator hijau di Host tetap aktif
                     clearInterval(appState.playerPingTimer);
                     appState.playerPingTimer = setInterval(() => {
                         if (appState.role === 'player' && appState.isJoinConfirmed && appState.mqttClient && appState.mqttClient.connected) {
                             appState.mqttClient.publish(
                                 playerMsgTopic,
-                                JSON.stringify({ type: 'PING', playerId: profile.playerId, ts: Date.now() }),
+                                JSON.stringify({ type: 'PING', playerId: appState.playerProfile.playerId, ts: Date.now() }),
                                 { qos: 0 }
                             );
                         }
-                    }, 8000);
+                    }, 7000);
                 },
                 (topic, stateData) => {
-                    if (topic === hostStateTopic) {
-                        handlePlayerReceiveHostState(stateData);
+                    if (topic === roomStateTopic) {
+                        handlePlayerReceiveRoomState(stateData);
                     }
                 }
             );
         }
 
         function sendJoinRequest(client, topic, profile) {
-            if (!client || !client.connected) return;
+            if (!client || !client.connected || !profile) return;
             client.publish(
                 topic,
                 JSON.stringify({
@@ -1961,6 +2144,11 @@
                     playerId: profile.playerId,
                     name: profile.name,
                     avatar: profile.avatar,
+                    savedSession: {
+                        score: profile.score || 0,
+                        streak: profile.streak || 0,
+                        answeredQuestions: profile.answeredQuestions || {}
+                    },
                     ts: Date.now()
                 }),
                 { qos: 1 }
@@ -1989,15 +2177,23 @@
             }
         }
 
-        function handlePlayerReceiveHostState(state) {
+        function handlePlayerReceiveRoomState(state) {
             if (!state || state.roomCode !== appState.roomCode) return;
-            appState.latestHostState = state;
+            appState.latestRoomState = state;
 
             const myId = appState.playerProfile.playerId;
+            const myNameLower = appState.playerProfile.name.trim().toLowerCase();
             const playersList = Array.isArray(state.players) ? state.players : [];
-            const me = playersList.find(p => p.playerId === myId);
 
-            // Jika playerId belum ada di host_state.players, tetap kirim ulang JOIN_REQ setiap 2 detik
+            // Cari berdasarkan playerId, atau pencocokan nama jika dipulihkan di Host
+            let me = playersList.find(p => p.playerId === myId);
+            if (!me) {
+                me = playersList.find(p => !p.isBot && p.name.trim().toLowerCase() === myNameLower);
+                if (me) {
+                    appState.playerProfile.playerId = me.playerId;
+                }
+            }
+
             if (!me) {
                 appState.isJoinConfirmed = false;
                 setPlayerConfirmationUI(false, 1, playersList.length || 1);
@@ -2007,15 +2203,23 @@
                 return;
             }
 
-            // Terkonfirmasi 2 arah! Hentikan pengulangan JOIN_REQ
+            // Sinkronkan & simpan otomatis skor, streak, dan riwayat jawaban terbaru ke localStorage HP
             appState.isJoinConfirmed = true;
             clearInterval(appState.joinRetryTimer);
 
+            appState.playerProfile.score = me.score || 0;
+            appState.playerProfile.streak = me.streak || 0;
+            appState.playerProfile.answeredQuestions = {
+                ...(appState.playerProfile.answeredQuestions || {}),
+                ...(me.answeredQuestions || {})
+            };
+            savePlayerSessionToLocal(appState.playerProfile);
+
             const totalPlayers = playersList.length || 1;
             const joinNum = me.joinNumber || 1;
-            const myScore = me.score || 0;
+            const myScore = appState.playerProfile.score;
             const myRank = me.rank || totalPlayers;
-            const myStreak = me.streak || 0;
+            const myStreak = appState.playerProfile.streak;
 
             const phaseKey = `${state.phase}_${state.questionIndex}`;
             const isNewPhase = appState.lastRenderedPhaseKey !== phaseKey;
@@ -2037,7 +2241,7 @@
                 switchView('view-countdown');
                 document.getElementById('countdown-q-label').textContent = `Pertanyaan ${state.questionIndex + 1} dari ${state.totalQuestions}`;
                 if (isNewPhase) {
-                    let count = 3;
+                    let count = Math.max(1, Number(state.timeLeft) || 3);
                     const numEl = document.getElementById('countdown-number');
                     numEl.textContent = count;
                     appState.countdownInterval = setInterval(() => {
@@ -2051,21 +2255,32 @@
                 }
             }
 
-            // 3. QUESTION
+            // 3. QUESTION (Mendukung Late Join di tengah soal + Anti-Jawab Ganda setelah refresh)
             else if (state.phase === 'QUESTION' && state.questionData) {
                 switchView('view-player-question');
                 document.getElementById('player-hud-name').textContent = `${appState.playerProfile.avatar} ${appState.playerProfile.name}`;
                 document.getElementById('player-hud-score').textContent = `${myScore.toLocaleString('id-ID')} pts`;
+
+                const streakBadge = document.getElementById('player-hud-streak');
+                if (myStreak >= 2) {
+                    streakBadge.textContent = `🔥 ${myStreak}x`;
+                    streakBadge.classList.remove('hidden');
+                } else {
+                    streakBadge.classList.add('hidden');
+                }
+
                 document.getElementById('player-q-badge').textContent = `Soal ${state.questionIndex + 1} / ${state.totalQuestions}`;
                 document.getElementById('player-question-text').textContent = state.questionData.text;
 
-                const alreadyAnswered = me.lastAnsweredQ === state.questionIndex;
+                const localRecord = appState.playerProfile.answeredQuestions[state.questionIndex];
+                const alreadyAnswered = (me.lastAnsweredQ === state.questionIndex) || (localRecord !== undefined);
+                const chosenIdx = (me.lastAnsweredQ === state.questionIndex) ? me.lastChoice : (localRecord ? localRecord.choice : -1);
+
                 if (alreadyAnswered) {
                     document.getElementById('player-options-container').classList.add('hidden');
                     document.getElementById('player-locked-box').classList.remove('hidden');
-                    const cIdx = me.lastChoice;
                     document.getElementById('player-locked-choice').textContent =
-                        cIdx >= 0 ? `${OPTION_LABELS[cIdx]}. ${state.questionData.options[cIdx]}` : '-';
+                        chosenIdx >= 0 ? `${OPTION_LABELS[chosenIdx]}. ${state.questionData.options[chosenIdx]}` : '-';
                 } else {
                     document.getElementById('player-locked-box').classList.add('hidden');
                     const optsBox = document.getElementById('player-options-container');
@@ -2081,21 +2296,24 @@
                     `).join('');
                 }
 
-                const duration = state.questionData.duration || 15;
-                const elapsed = Math.max(0, (Date.now() - state.phaseStartTime) / 1000);
+                // Hitung sisa waktu akurat berdasarkan questionStartTime + duration dari Host (sinkron untuk Late Join!)
+                const duration = Number(state.duration || state.questionData.duration) || 15;
+                const startTime = Number(state.questionStartTime) || Date.now();
+                const elapsed = Math.max(0, (Date.now() - startTime) / 1000);
                 let rem = Math.max(0, duration - elapsed);
 
                 clearInterval(appState.questionTimerInterval);
                 document.getElementById('player-timer-text').textContent = Math.ceil(rem);
                 appState.questionTimerInterval = setInterval(() => {
-                    rem = Math.max(0, rem - 0.25);
+                    const nowElapsed = Math.max(0, (Date.now() - startTime) / 1000);
+                    rem = Math.max(0, duration - nowElapsed);
                     document.getElementById('player-timer-text').textContent = Math.ceil(rem);
                     if (rem <= 0) clearInterval(appState.questionTimerInterval);
                 }, 250);
             }
 
-            // 4. RESULT
-            else if (state.phase === 'RESULT' && state.questionData) {
+            // 4. REVEAL (Pembahasan & Peringkat)
+            else if (state.phase === 'REVEAL' && state.questionData) {
                 const answeredThisQ = me.lastAnsweredQ === state.questionIndex;
                 const isCorrect = answeredThisQ && me.lastChoice === state.questionData.correctIndex;
                 const earned = answeredThisQ ? (me.lastPointsEarned || 0) : 0;
@@ -2145,13 +2363,23 @@
         }
 
         function submitPlayerAnswer(answerIndex) {
-            const state = appState.latestHostState;
+            const state = appState.latestRoomState;
             if (!state || state.phase !== 'QUESTION') return;
+
+            const qIdx = state.questionIndex;
+            appState.playerProfile.answeredQuestions = appState.playerProfile.answeredQuestions || {};
+
+            // Cegah pengiriman ganda
+            if (appState.playerProfile.answeredQuestions[qIdx] !== undefined) return;
 
             if (!appState.mqttClient || !appState.mqttClient.connected) {
                 showToast("Server terputus, mencoba mengirim ulang...", "warning");
                 return;
             }
+
+            // Simpan langsung ke localStorage HP sebelum dikirim agar aman saat refresh/sleep
+            appState.playerProfile.answeredQuestions[qIdx] = { choice: answerIndex, ts: Date.now() };
+            savePlayerSessionToLocal(appState.playerProfile);
 
             // Kunci UI HP seketika
             document.getElementById('player-options-container').classList.add('hidden');
@@ -2164,7 +2392,7 @@
                 JSON.stringify({
                     type: 'ANSWER_SUBMIT',
                     playerId: appState.playerProfile.playerId,
-                    questionIndex: state.questionIndex,
+                    questionIndex: qIdx,
                     answerIndex,
                     ts: Date.now()
                 }),
@@ -2173,8 +2401,18 @@
         }
 
         // ==========================================================
-        // 10. RESET SESI & NAVIGASI KELUAR
+        // 10. RESET SESI & NAVIGASI KELUAR (DENGAN KONFIRMASI)
         // ==========================================================
+        function confirmPlayerExit() {
+            document.getElementById('confirm-title').textContent = "Reset Sesi / Keluar Room?";
+            document.getElementById('confirm-desc').textContent = "Data sesi lokal di HP ini akan dihapus dan kamu akan kembali ke halaman utama.";
+            document.getElementById('confirm-yes-btn').onclick = () => {
+                closeConfirmModal();
+                resetAndChangeRoom();
+            };
+            document.getElementById('modal-confirm').classList.remove('hidden');
+        }
+
         function resetAndChangeRoom() {
             cleanupMqttClient();
             clearSavedPlayerSession(false);
@@ -2188,7 +2426,7 @@
             appState.roomCode = null;
             appState.playerProfile = null;
             appState.isJoinConfirmed = false;
-            appState.latestHostState = null;
+            appState.latestRoomState = null;
             appState.lastRenderedPhaseKey = null;
 
             document.getElementById('input-room-code').value = '';
@@ -2201,7 +2439,7 @@
             document.getElementById('confirm-title').textContent = "Kembali ke Halaman Awal?";
             document.getElementById('confirm-desc').textContent = appState.role === 'host'
                 ? "Sesi kuis di layar Host akan ditutup."
-                : "Kamu akan keluar dari room saat ini.";
+                : "Sesi lokal di HP ini akan dihapus dan kamu keluar dari room.";
             document.getElementById('confirm-yes-btn').onclick = () => {
                 closeConfirmModal();
                 resetAndChangeRoom();
